@@ -1,7 +1,7 @@
 interface:
   display_name: "Storyboard Lite"
-  short_description: "Generate storyboard tables and video prompt groups from scripts"
-  default_prompt: "Use $storyboard-lite to generate a storyboard table and paste-ready video prompt groups from this script."
+  short_description: "先确认视觉风格与视频模型，再生成中文分镜和多模态视频提示词"
+  default_prompt: "使用 $storyboard-lite，先根据剧本推荐视觉风格和模型并等待我确认；确认后再生成资产感知的分镜和可直接使用的中文视频提示词。"
 
 policy:
   allow_implicit_invocation: true

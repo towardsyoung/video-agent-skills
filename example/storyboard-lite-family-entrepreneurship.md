@@ -1,5 +1,7 @@
 # storyboard-lite 示例：家庭冲突创业短剧
 
+> 历史产出：本文件的视频组格式尚未迁移。当前合组规则及完整16栏目示例见 [视频组合组示例](../skills/storyboard-lite/references/video-group-example.md)，不要沿用本文件的旧版提示词格式。
+
 这个示例展示 `storyboard-lite` 如何把一段现代都市家庭冲突短剧，生成自动资产清单、分镜表和可直接粘贴到 AI 视频工具的视频组提示词。
 
 ## 输入剧本

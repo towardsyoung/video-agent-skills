@@ -2,7 +2,7 @@
 
 这个仓库提供一组可复用的短剧创作技能
 
-帮助你把小说、剧本或剧情片段快速转换成更接近生产环节的短剧资产：改编剧本、资产清单、分镜表
+帮助你把小说、剧本或剧情片段快速转换成更接近生产环节的短剧资产：改编剧本、资产生成提示词、资产状态、分镜表
 
 以及可直接粘贴到即梦、小云雀等 AI 视频平台的视频组提示词。
 
@@ -12,7 +12,7 @@ AI 视频生成通常不缺一句提示词，缺的是稳定的前期拆解：
 
 - 小说要先变成可拍的短剧剧本。
 - 剧本要拆成镜头、场景、角色、道具和台词。
-- 视频生成平台需要 4-15 秒一组、连续、具体、可复制的运镜提示词。
+- 不同视频模型需要不同的时长和引用策略；通用平台可按 4-15 秒组织，Seedance 2.5 支持 4-30 秒和多模态参考。
 - 角色外貌、空间关系、伤痕、道具和情绪需要跨镜头保持一致。
 
 `video-agent-skills` 把这些规则沉淀成智能体可调用的技能。你只需要提供原文或剧本，智能体会按规范输出下一步制作需要的结构化内容。
@@ -22,42 +22,32 @@ AI 视频生成通常不缺一句提示词，缺的是稳定的前期拆解：
 | 技能 | 用途 | 主要输出 |
 |---|---|---|
 | `novel-to-shortdrama-script` | 将中文小说原文改编成短剧剧本 | 改编总纲、分集大纲、集末钩子、场景、台词 |
-| `storyboard-lite` | 将剧本或指定集数拆成 AI 视频生产用分镜 | 自动资产清单、分镜表、视频组提示词 |
+| `shortdrama-asset-pack` | 将剧本整理成可生成、可复用的资产生产包 | 角色/场景/道具提示词、状态变体、声音、行为档案、GEO 地图 |
+| `storyboard-lite` | 将剧本或指定集数拆成 AI 视频生产用分镜 | 草案资产包、场景地图、分镜表、通用或 Seedance 2.5 视频提示词 |
 
-`storyboard-lite` 现在会在保留分镜表的基础上，额外输出 `## 视频组列表`。每个视频组按 4-15 秒组织，格式适合直接复制到 AI 视频生成平台：
+两个制作 Skill 都会先根据剧本推荐视觉风格和模型，等待用户确认后再生成完整内容。全部资产与视频提示词默认使用中文；`SCENE CONTEXT`、`ACTIVE REFERENCES` 等结构标签可以保留英文。`storyboard-lite` 先生成分镜，再将多个连续分镜合成一次模型生成的视频组；每组总时长不超过目标模型与当前平台的实际限制，不默认一镜一组。单镜成组须说明长镜头、复杂动作、场景边界或时长限制等原因。
 
-```md
-### 视频组1
-画面风格和类型: 真人写实, 都市写实摄影，电影风格，自然光照，极致细节
+所有模型统一使用16栏目提示词：`SCENE CONTEXT`、`ACTIVE REFERENCES`、`LOCATION MAP`、`FIRST FRAME AND SPATIAL BLOCKING`、`FORMAT MODE`、`OPTICS`、`CAMERA`、`ACTION TIMING`、`PHYSICS`、`LIGHTING`、`AUDIO`、`CHARACTER ACTING`、`STYLE`、`QUALITY`、`POSITIVE CONSTRAINTS`。每组先列分镜编号和组内时间映射，再输出一份完整提示词；多镜头在组内明确切点和连续性。
 
-场景: 客厅
-角色：林小满、陈桂芳
-道具：无
+例如：S01为4秒、S02为3秒、S03为5秒，可合成12秒的G01，切点在4秒和7秒，前提是目标平台支持该时长与切镜控制。
 
-运镜+画面：[0-2.5s]
-画面：...
-运镜：...
-声音：...
-
-[2.5-5s]
-画面：...
-运镜：...
-声音：... 台词（情绪）：角色："..."
-
-其他需求：面部五官清晰稳定不变形，同一角色全程外貌一致，人体结构正常比例自然，动作连续自然不跳帧，无模糊无重影，无字幕无文字，无背景音乐。
-```
+完整规范示例：[三分镜合成一个视频组](skills/storyboard-lite/references/video-group-example.md)。
 
 ## 典型流程
 
 1. 用 `novel-to-shortdrama-script` 把小说片段改编成短剧剧本。
-2. 用 `storyboard-lite` 把完整剧本或指定集数拆成分镜表。
-3. 复用自动提取的角色、场景、道具名称，作为后续视频工具里的稳定资产名。
-4. 复制 `视频组列表` 中的提示词到即梦、小云雀等平台生成视频。
-5. 根据生成结果回到分镜或视频组提示词中微调节奏、表演、镜头和连续性。
+2. 用 `shortdrama-asset-pack` 或 `storyboard-lite` 读取剧本，先获得视觉风格、资产模型、视频模型和画幅建议。
+3. 确认或修改推荐方案；确认前 Skill 不会继续生成资产或视频提示词。
+4. 生成角色、场景和道具提示词，拆分状态资产，并建立声音、行为档案、资产标识和场景 GEO 地图。
+5. 平台上传后，把以剧本实际名称建立的建议标识映射为真实 `@tag`，例如 `何朝宗` 使用 `@何朝宗`。
+6. 用 `storyboard-lite` 读取剧本和资产包，生成分镜、视频组划分表，再按模型与平台上限合组并输出完整提示词。
+7. 根据生成结果回到视频组，只修改一个变量；复杂镜头持续失败时拆镜头、减动作或换机位。
 
 ## 示例
 
-完整示例：
+当前视频组格式示例：[三分镜合组](skills/storyboard-lite/references/video-group-example.md)。
+
+历史完整示例（视频组格式与截图为旧版，当前规范以上述示例和 SKILL.md 为准）：
 
 - [storyboard-lite-family-entrepreneurship.md](example/storyboard-lite-family-entrepreneurship.md)
 
@@ -98,6 +88,32 @@ AI 视频生成通常不缺一句提示词，缺的是稳定的前期拆解：
 ...
 ```
 
+如果需要先生产和锁定资产：
+
+```text
+使用 $shortdrama-asset-pack，先根据下面的剧本推荐视觉风格与模型并等待我确认；确认后生成角色、场景、道具资产提示词，拆分状态资产，并输出声音档案、行为档案和 GEO 地图：
+...
+```
+
+生成 Seedance 2.5 分镜与长视频提示词：
+
+```text
+使用 $storyboard-lite，目标模型为 Seedance 2.5。根据下面的剧本和资产包生成分镜，并按镜头复杂度在 4-30 秒内组织视频组；明确每张图片、视频、音频和白模参考的用途：
+...
+```
+
+## Seedance 2.5 支持
+
+Seedance 2.5 模式包括：
+
+- 单次 4-30 秒视频组，时长由镜头复杂度决定，不默认追求 30 秒。
+- 最多 30 张图片、10 段视频和 10 段音频的能力档案；实际提交以当前平台界面为准。
+- 为每个参考素材写明继承内容、不继承内容和作用时段。
+- `ACTIVE REFERENCES` 中每个资产单独占一行，不把多个资产合并成一段。
+- 支持图片、动作视频、声音、风格、故事板和白模/Clay Render 参考。
+- 支持首帧占位、受控多镜头、延长和按时间段局部编辑提示词。
+- 角色身份、临时状态、固定声音、行为主档案和当前场景表演分开管理。
+
 ## 安装
 
 在本仓库目录下运行：
@@ -117,6 +133,7 @@ AI 视频生成通常不缺一句提示词，缺的是稳定的前期拆解：
 
 ```bash
 ln -s /path/to/video-agent-skills/skills/novel-to-shortdrama-script ~/.codex/skills/novel-to-shortdrama-script
+ln -s /path/to/video-agent-skills/skills/shortdrama-asset-pack ~/.codex/skills/shortdrama-asset-pack
 ln -s /path/to/video-agent-skills/skills/storyboard-lite ~/.codex/skills/storyboard-lite
 ```
 
@@ -165,11 +182,21 @@ OpenClaw：
 - 可拍摄的短剧场景
 - 角色台词和关键动作
 
+确认视觉风格与模型后，`shortdrama-asset-pack` 会输出：
+
+- `统一资产标识字典`：使用剧本实际名称建立 `@资产名`，并区分建议标识、真实平台标签和资产 ID。
+- `角色资产`：角色图生成提示词、身份锚点、状态变体、固定声音和行为主档案。
+- `场景资产`：场景生成提示词、固定锚点、光线方向、GEO 空间地图和状态变体。
+- `道具资产`：道具生成提示词、材质、比例、文字和状态变体。
+
 `storyboard-lite` 会输出：
 
-- `自动提取资产清单`：角色、场景、道具，不生成资产 ID。
-- `分镜表`：画面描述、场景、关联资产、时长、景别、运镜、角色动作、朝向、空间关系、情绪、台词、音效。
-- `视频组列表`：4-15 秒一组的 AI 视频提示词，包含画面风格、场景、角色、道具、分段时间码、画面、运镜、声音和生成约束。
+- `自动提取资产清单`：角色、场景、道具、状态与剧本原名资产标识，不生成平台资产 ID。
+- `资产生产包（草案）`：没有提供正式资产包时自动生成，不再只给简短描述词。
+- `场景 GEO 地图`：固定锚点、轴线、摄影机安全侧和主光方向。
+- `分镜表`：增加角色状态、可见表演指令、躯干朝向与视线目标。
+- `视频组划分`：连续分镜编号、组内时间映射、总时长与分组依据；单镜例外需说明原因。
+- `视频组列表`：每组一份统一16栏目提示词，时长遵守已核实的模型与平台上限；未知上限时标为暂定。
 
 ## 仓库结构
 
@@ -186,8 +213,18 @@ video-agent-skills/
       SKILL.md
       agents/
         openai.yaml
+    shortdrama-asset-pack/
+      SKILL.md
+      references/
+        asset-prompts.md
+        acting-and-voice.md
+      agents/
+        openai.yaml
     storyboard-lite/
       SKILL.md
+      references/
+        seedance-2.5.md
+        directing-and-continuity.md
       agents/
         openai.yaml
   install.sh
@@ -203,13 +240,21 @@ video-agent-skills/
 女主推开办公室门，看见桌上的合同。老板说：“你终于来了。”
 ```
 
-你应该看到：
+你应该先看到：
 
-- 智能体说明默认故事类型和美术风格。
+- 智能体根据剧本推荐视觉风格、资产模型、视频模型、画幅与时长策略，并等待确认。
+
+确认方案后，你应该看到：
+
 - 输出包含 `## 自动提取资产清单`。
+- 输出包含 `## 资产生产包（草案）` 和可直接使用的资产生成提示词。
+- 输出包含每个场景的 `GEO SPATIAL LAYOUT`。
 - 输出包含 `## 分镜表`。
 - 输出包含 `## 视频组列表`。
-- 视频组里每组都有 `画面风格和类型`、`场景`、`角色`、`道具`、时间码、`画面`、`运镜`、`声音` 和 `其他需求`。
+- 分镜表中的表演指令包含目标、阻力、策略或可见行为，而不只是情绪词。
+- Seedance 2.5 模式包含平台参数、当前激活参考素材、首帧站位、时间码、物理、灯光、声音和角色表演。
+- 全部提示词默认使用中文；`ACTIVE REFERENCES` 中每个资产单独换行。
+- 资产建议标识使用剧本实际名称，例如 `@何朝宗`，不使用 `@char_he_chaozong_base`。
 
 ## 卸载
 
@@ -217,12 +262,16 @@ video-agent-skills/
 
 ```bash
 rm ~/.codex/skills/novel-to-shortdrama-script
+rm ~/.codex/skills/shortdrama-asset-pack
 rm ~/.codex/skills/storyboard-lite
 rm ~/.claude/skills/novel-to-shortdrama-script
+rm ~/.claude/skills/shortdrama-asset-pack
 rm ~/.claude/skills/storyboard-lite
 rm ~/.openclaw/skills/novel-to-shortdrama-script
+rm ~/.openclaw/skills/shortdrama-asset-pack
 rm ~/.openclaw/skills/storyboard-lite
 rm ~/.agents/skills/novel-to-shortdrama-script
+rm ~/.agents/skills/shortdrama-asset-pack
 rm ~/.agents/skills/storyboard-lite
 ```
 
